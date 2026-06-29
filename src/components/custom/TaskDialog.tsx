@@ -42,6 +42,14 @@ interface TaskDialogProps {
 
 const categories = ["Design", "Development", "Documentation", "Meetings", "DevOps"];
 
+const getTodayDateString = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 const TaskDialog = ({ open, onOpenChange, onSave, task }: TaskDialogProps) => {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -50,6 +58,8 @@ const TaskDialog = ({ open, onOpenChange, onSave, task }: TaskDialogProps) => {
   const [category, setCategory] = useState("Development");
   const [status, setStatus] = useState<"completed" | "pending">("pending");
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const minDueDate = getTodayDateString();
 
   useEffect(() => {
     if (task) {
@@ -74,7 +84,11 @@ const TaskDialog = ({ open, onOpenChange, onSave, task }: TaskDialogProps) => {
     const newErrors: Record<string, string> = {};
     if (!title.trim()) newErrors.title = "Title is required";
     if (!description.trim()) newErrors.description = "Description is required";
-    if (!dueDate.trim()) newErrors.dueDate = "Due date is required";
+    if (!dueDate.trim()) {
+      newErrors.dueDate = "Due date is required";
+    } else if (dueDate < minDueDate) {
+      newErrors.dueDate = "Due date cannot be in the past";
+    }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -94,7 +108,6 @@ const TaskDialog = ({ open, onOpenChange, onSave, task }: TaskDialogProps) => {
     if (res.success) {
       onOpenChange(false); // close only on success
     } else {
-      // show error in title field
       setErrors((prev) => ({
         ...prev,
         title: res.message || "Failed to save task",
@@ -187,6 +200,7 @@ const TaskDialog = ({ open, onOpenChange, onSave, task }: TaskDialogProps) => {
               id="task-date"
               type="date"
               value={dueDate}
+              min={minDueDate}
               onChange={(e) => setDueDate(e.target.value)}
               className={errors.dueDate ? "border-destructive" : ""}
             />
